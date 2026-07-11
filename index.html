@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Groundwater Predictor</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .container { width: 100%; max-width: 500px; padding: 20px; }
+    .card { background: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); padding: 40px; }
+    h1 { color: #333; margin-bottom: 10px; text-align: center; }
+    .subtitle { text-align: center; color: #666; margin-bottom: 30px; font-size: 14px; }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; color: #333; font-weight: 500; }
+    input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+    button { width: 100%; padding: 12px; background: #667eea; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; margin-top: 20px; transition: background 0.3s; }
+    button:hover { background: #764ba2; }
+    .hidden { display: none; }
+    .success-message { background: #d4edda; color: #155724; padding: 12px; border-radius: 6px; margin-bottom: 20px; }
+    .error-message { background: #f8d7da; color: #721c24; padding: 12px; border-radius: 6px; margin-bottom: 20px; }
+    .link { text-align: center; margin-top: 20px; }
+    .link a { color: #667eea; cursor: pointer; text-decoration: none; }
+    .link a:hover { text-decoration: underline; }
+    .result-box { background: #f0f4ff; padding: 20px; border-radius: 8px; margin-top: 20px; }
+    .result-item { margin: 10px 0; padding: 10px; background: white; border-left: 4px solid #667eea; }
+    .result-item strong { color: #667eea; }
+    .user-info { text-align: right; color: #666; font-size: 12px; margin-bottom: 20px; }
+    .logout-btn { width: auto; padding: 8px 16px; background: #e74c3c; font-size: 12px; }
+    .logout-btn:hover { background: #c0392b; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .grid .form-group { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Login/Register Form -->
+    <div id="authForm" class="card">
+      <h1>🌍 Groundwater Predictor</h1>
+      <p class="subtitle">Predict future groundwater levels</p>
+      
+      <div id="authMessage"></div>
+      
+      <!-- Login Tab -->
+      <div id="loginTab">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" placeholder="Enter your email" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password" />
+        </div>
+        <button onclick="handleLogin()">Login</button>
+        <div class="link">
+          Don't have an account? <a onclick="switchToRegister()">Register here</a>
+        </div>
+      </div>
+
+      <!-- Register Tab -->
+      <div id="registerTab" class="hidden">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="registerName" placeholder="Enter your full name" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="registerEmail" placeholder="Enter your email" />
+        </div>
+        <div class="form-group">
+          <label>Password (min 8 characters, must contain number)</label>
+          <input type="password" id="registerPassword" placeholder="Enter password" />
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" id="registerConfirmPassword" placeholder="Confirm password" />
+        </div>
+        <button onclick="handleRegister()">Register</button>
+        <div class="link">
+          Already have an account? <a onclick="switchToLogin()">Login here</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prediction Form -->
+    <div id="predictionForm" class="card hidden">
+      <div class="user-info">
+        Logged in as: <strong id="userEmail"></strong>
+        <button class="logout-btn" onclick="handleLogout()">Logout</button>
+      </div>
+      
+      <h1>📊 Groundwater Prediction</h1>
+      <p class="subtitle">Enter data to predict groundwater level</p>
+      
+      <div id="predictionMessage"></div>
+
+      <form id="predictionFormElement">
+        <!-- Location Information -->
+        <h3 style="margin-top: 20px; margin-bottom: 15px; color: #333; font-size: 16px; border-bottom: 2px solid #667eea; padding-bottom: 10px;">Location Information</h3>
+        <div class="form-group">
+          <label>Location Name *</label>
+          <input type="text" id="locationName" placeholder="e.g., Mumbai Region" required />
+        </div>
+        <div class="form-group">
+          <label>District *</label>
+          <input type="text" id="district" placeholder="e.g., Mumbai" required />
+        </div>
+        <div class="form-group">
+          <label>State *</label>
+          <input type="text" id="state" placeholder="e.g., Maharashtra" required />
+        </div>
+        
+        <div class="grid">
+          <div class="form-group">
+            <label>Latitude (-90 to 90) *</label>
+            <input type="number" id="latitude" step="0.0001" min="-90" max="90" placeholder="19.0760" required />
+          </div>
+          <div class="form-group">
+            <label>Longitude (-180 to 180) *</label>
+            <input type="number" id="longitude" step="0.0001" min="-180" max="180" placeholder="72.8777" required />
+          </div>
+        </div>
+
+        <!-- Time Information -->
+        <h3 style="margin-top: 20px; margin-bottom: 15px; color: #333; font-size: 16px; border-bottom: 2px solid #667eea; padding-bottom: 10px;">Time Period</h3>
+        <div class="grid">
+          <div class="form-group">
+            <label>Year *</label>
+            <input type="number" id="year" min="1990" max="2100" placeholder="2024" required />
+          </div>
+          <div class="form-group">
+            <label>Month (1-12) *</label>
+            <input type="number" id="month" min="1" max="12" placeholder="6" required />
+          </div>
+        </div>
+
+        <!-- Rainfall Data -->
+        <h3 style="margin-top: 20px; margin-bottom: 15px; color: #333; font-size: 16px; border-bottom: 2px solid #667eea; padding-bottom: 10px;">Rainfall Data (mm)</h3>
+        <div class="form-group">
+          <label>Previous Rainfall *</label>
+          <input type="number" id="previousRainfall" step="0.1" min="0" placeholder="150" required />
+        </div>
+        <div class="form-group">
+          <label>Average Rainfall *</label>
+          <input type="number" id="averageRainfall" step="0.1" min="0" placeholder="600" required />
+        </div>
+        <div class="form-group">
+          <label>Rainfall Last 3 Years (comma-separated) *</label>
+          <input type="text" id="rainfallLastThreeYears" placeholder="500,550,600" required />
+        </div>
+
+        <!-- Environmental Factors -->
+        <h3 style="margin-top: 20px; margin-bottom: 15px; color: #333; font-size: 16px; border-bottom: 2px solid #667eea; padding-bottom: 10px;">Environmental Factors</h3>
+        <div class="grid">
+          <div class="form-group">
+            <label>Temperature (°C) *</label>
+            <input type="number" id="temperature" step="0.1" min="-10" max="60" placeholder="25" required />
+          </div>
+          <div class="form-group">
+            <label>Humidity (0-100%) *</label>
+            <input type="number" id="humidity" step="0.1" min="0" max="100" placeholder="65" required />
+          </div>
+        </div>
+
+        <!-- Groundwater & Usage -->
+        <h3 style="margin-top: 20px; margin-bottom: 15px; color: #333; font-size: 16px; border-bottom: 2px solid #667eea; padding-bottom: 10px;">Groundwater & Usage</h3>
+        <div class="grid">
+          <div class="form-group">
+            <label>Previous Groundwater Level (m) *</label>
+            <input type="number" id="previousGroundwaterLevel" step="0.1" min="0" placeholder="15" required />
+          </div>
+          <div class="form-group">
+            <label>Number of Bore Wells *</label>
+            <input type="number" id="numberOfBoreWells" min="0" placeholder="5" required />
+          </div>
+        </div>
+        <div class="grid">
+          <div class="form-group">
+            <label>Agricultural Water Usage (million liters) *</label>
+            <input type="number" id="agriculturalWaterUsage" step="0.1" min="0" placeholder="50" required />
+          </div>
+          <div class="form-group">
+            <label>Population Growth (%) *</label>
+            <input type="number" id="populationGrowth" step="0.1" placeholder="2.5" required />
+          </div>
+        </div>
+
+        <!-- Soil & Land -->
+        <h3 style="margin-top: 20px; margin-bottom: 15px; color: #333; font-size: 16px; border-bottom: 2px solid #667eea; padding-bottom: 10px;">Soil & Land Use</h3>
+        <div class="grid">
+          <div class="form-group">
+            <label>Soil Type *</label>
+            <select id="soilType" required>
+              <option value="">Select soil type</option>
+              <option value="Alluvial">Alluvial</option>
+              <option value="Black">Black</option>
+              <option value="Red">Red</option>
+              <option value="Laterite">Laterite</option>
+              <option value="Sandy">Sandy</option>
+              <option value="Clay">Clay</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Land Use Type *</label>
+            <select id="landUseType" required>
+              <option value="">Select land use type</option>
+              <option value="Agricultural">Agricultural</option>
+              <option value="Urban">Urban</option>
+              <option value="Forest">Forest</option>
+              <option value="Barren">Barren</option>
+              <option value="Wetland">Wetland</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" onclick="handlePredict()">Predict Groundwater Level</button>
+      </form>
+
+      <!-- Results -->
+      <div id="resultsSection" class="hidden">
+        <div class="result-box">
+          <h3 style="color: #667eea; margin-bottom: 15px;">🎯 Prediction Results</h3>
+          <div class="result-item">
+            <strong>Predicted Groundwater Level:</strong> <span id="predictedLevel"></span> meters
+          </div>
+          <div class="result-item">
+            <strong>Status:</strong> <span id="predictionStatus"></span>
+          </div>
+          <div class="result-item">
+            <strong>Confidence:</strong> <span id="confidence"></span>%
+          </div>
+          <div class="result-item">
+            <strong>Suggestions:</strong><br/><span id="suggestions"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:5000/api';
+    let token = localStorage.getItem('token');
+    let userEmail = localStorage.getItem('userEmail');
+
+    // Check if already logged in
+    if (token && userEmail) {
+      showPredictionForm();
+    }
+
+    function switchToRegister() {
+      document.getElementById('loginTab').classList.add('hidden');
+      document.getElementById('registerTab').classList.remove('hidden');
+      document.getElementById('authMessage').innerHTML = '';
+    }
+
+    function switchToLogin() {
+      document.getElementById('registerTab').classList.add('hidden');
+      document.getElementById('loginTab').classList.remove('hidden');
+      document.getElementById('authMessage').innerHTML = '';
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+
+      if (!email || !password) {
+        showMessage('authMessage', 'Please fill in all fields', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showMessage('authMessage', data.message || 'Login failed', 'error');
+          return;
+        }
+
+        token = data.token;
+        userEmail = data.user.email;
+        localStorage.setItem('token', token);
+        localStorage.setItem('userEmail', userEmail);
+        
+        showPredictionForm();
+      } catch (error) {
+        showMessage('authMessage', 'Error: ' + error.message, 'error');
+      }
+    }
+
+    async function handleRegister() {
+      const name = document.getElementById('registerName').value;
+      const email = document.getElementById('registerEmail').value;
+      const password = document.getElementById('registerPassword').value;
+      const confirmPassword = document.getElementById('registerConfirmPassword').value;
+
+      if (!name || !email || !password || !confirmPassword) {
+        showMessage('authMessage', 'Please fill in all fields', 'error');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showMessage('authMessage', 'Passwords do not match', 'error');
+        return;
+      }
+
+      if (password.length < 8) {
+        showMessage('authMessage', 'Password must be at least 8 characters', 'error');
+        return;
+      }
+
+      if (!/\d/.test(password)) {
+        showMessage('authMessage', 'Password must contain at least one number', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password, confirmPassword }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showMessage('authMessage', data.message || 'Registration failed', 'error');
+          return;
+        }
+
+        showMessage('authMessage', 'Registration successful! Please login.', 'success');
+        setTimeout(() => switchToLogin(), 2000);
+      } catch (error) {
+        showMessage('authMessage', 'Error: ' + error.message, 'error');
+      }
+    }
+
+    function showPredictionForm() {
+      document.getElementById('authForm').classList.add('hidden');
+      document.getElementById('predictionForm').classList.remove('hidden');
+      document.getElementById('userEmail').textContent = userEmail;
+    }
+
+    function showMessage(elementId, message, type) {
+      const el = document.getElementById(elementId);
+      el.innerHTML = `<div class="${type}-message">${message}</div>`;
+    }
+
+    async function handlePredict() {
+      if (!token) {
+        showMessage('predictionMessage', 'Please login first', 'error');
+        return;
+      }
+
+      const rainfallString = document.getElementById('rainfallLastThreeYears').value;
+      const rainfallArray = rainfallString.split(',').map(v => parseFloat(v.trim()));
+
+      const data = {
+        locationName: document.getElementById('locationName').value,
+        district: document.getElementById('district').value,
+        state: document.getElementById('state').value,
+        latitude: parseFloat(document.getElementById('latitude').value),
+        longitude: parseFloat(document.getElementById('longitude').value),
+        year: parseInt(document.getElementById('year').value),
+        month: parseInt(document.getElementById('month').value),
+        previousRainfall: parseFloat(document.getElementById('previousRainfall').value),
+        rainfallLastThreeYears: rainfallArray,
+        averageRainfall: parseFloat(document.getElementById('averageRainfall').value),
+        temperature: parseFloat(document.getElementById('temperature').value),
+        humidity: parseFloat(document.getElementById('humidity').value),
+        previousGroundwaterLevel: parseFloat(document.getElementById('previousGroundwaterLevel').value),
+        numberOfBoreWells: parseInt(document.getElementById('numberOfBoreWells').value),
+        agriculturalWaterUsage: parseFloat(document.getElementById('agriculturalWaterUsage').value),
+        populationGrowth: parseFloat(document.getElementById('populationGrowth').value),
+        soilType: document.getElementById('soilType').value,
+        landUseType: document.getElementById('landUseType').value,
+      };
+
+      try {
+        const response = await fetch(`${API_URL}/predictions/predict`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify(data),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          showMessage('predictionMessage', result.message || 'Prediction failed', 'error');
+          return;
+        }
+
+        // Display results
+        document.getElementById('predictedLevel').textContent = result.prediction.predictedGroundwaterLevel.toFixed(2);
+        document.getElementById('predictionStatus').textContent = result.prediction.status;
+        document.getElementById('confidence').textContent = result.prediction.confidence || 'N/A';
+        document.getElementById('suggestions').textContent = result.prediction.suggestions.join(', ') || 'No suggestions';
+        
+        document.getElementById('resultsSection').classList.remove('hidden');
+        showMessage('predictionMessage', 'Prediction successful!', 'success');
+      } catch (error) {
+        showMessage('predictionMessage', 'Error: ' + error.message, 'error');
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userEmail');
+      token = null;
+      userEmail = null;
+      document.getElementById('predictionForm').classList.add('hidden');
+      document.getElementById('authForm').classList.remove('hidden');
+      document.getElementById('loginTab').classList.remove('hidden');
+      document.getElementById('registerTab').classList.add('hidden');
+      document.getElementById('loginEmail').value = '';
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('authMessage').innerHTML = '';
+    }
+  </script>
+</body>
+</html>
